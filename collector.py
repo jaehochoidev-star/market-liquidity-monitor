@@ -18,7 +18,7 @@ INDEX = "https://apis.data.go.kr/1160100/GetMarketIndexInfoService_V3/getStockMa
 SERIES = {
     "deposit": {"label":"투자자예탁금", "unit":"KRW", "url":KOFIA+"getSecuritiesMarketTotalCapitalInfo", "field":"invrDpsgAmt", "filters":{}, "source":"KOFIA"},
     "credit": {"label":"신용거래융자 잔고", "unit":"KRW", "url":KOFIA+"getGrantingOfCreditBalanceInfo", "field":"crdTrFingWhl", "filters":{}, "source":"KOFIA"},
-    "cma": {"label":"CMA 계좌잔액", "unit":"KRW", "url":KOFIA+"getCMAStatus", "field":"actBal", "filters":{"mngInvTgt":"합계","invrCtg":"합계"}, "source":"KOFIA"},
+    "cma": {"label":"CMA 계좌잔액", "unit":"KRW", "url":KOFIA+"getCMAStatus", "field":"actBal", "filters":{"mngInvTgt":"합계","invrCtg":"합계"}, "local_aggregate":True, "source":"KOFIA"},
     "kospi": {"label":"코스피", "unit":"index", "url":INDEX, "field":"clpr", "filters":{"idxNm":"코스피"}, "source":"FSC/KRX"},
     "kosdaq": {"label":"코스닥", "unit":"index", "url":INDEX, "field":"clpr", "filters":{"idxNm":"코스닥"}, "source":"FSC/KRX"},
 }
@@ -88,9 +88,12 @@ def fetch_range(spec,key,start,end,request=request_page):
     result={}
     size_expected=total_expected=None
     seen=0
+    categories=set()
+    all_dates=set()
     for page in range(1,MAX_PAGES+1):
         body=request(spec["url"],key,{"beginBasDt":start.strftime("%Y%m%d"),
-             "endBasDt":end.strftime("%Y%m%d"),"pageNo":page,"numOfRows":PAGE_SIZE,**spec["filters"]})
+             "endBasDt":end.strftime("%Y%m%d"),"pageNo":page,"numOfRows":PAGE_SIZE,
+             **({} if spec.get("local_aggregate") else spec["filters"])})
         try:
             total=int(body["totalCount"]); size=int(body["numOfRows"]); returned=int(body["pageNo"])
             items=body.get("items") or {}
@@ -105,7 +108,15 @@ def fetch_range(spec,key,start,end,request=request_page):
                 day=iso(row["basDt"])
                 if not start.isoformat()<=day<end.isoformat():
                     raise DataError("응답 기준일 범위 불일치")
-                if any(str(row.get(k,"")).strip()!=v for k,v in spec["filters"].items()):
+                if spec.get("local_aggregate"):
+                    # Fetch all public CMA categories, not a possibly unsupported server filter.
+                    # Retain only one explicitly reported aggregate for every observed date.
+                    all_dates.add(day)
+                    pair=tuple(str(row.get(k,"")).strip()[:24] for k in spec["filters"])
+                    categories.add(pair)
+                    if any(str(row.get(k,"")).strip()!=v for k,v in spec["filters"].items()):
+                        continue
+                elif any(str(row.get(k,"")).strip()!=v for k,v in spec["filters"].items()):
                     raise DataError("응답 시장/집계 구분 불일치")
                 if day in result:
                     raise DataError("같은 기준일의 중복 행: 집계 기준 확인 필요")
@@ -113,8 +124,27 @@ def fetch_range(spec,key,start,end,request=request_page):
             seen+=len(rows)
         except (ValueError,TypeError,KeyError,AttributeError):
             raise DataError("페이지 응답 형식 오류") from None
-        if seen==total: return result
+        if seen==total:
+            if spec.get("local_aggregate") and all_dates!=set(result):
+                # Only public category labels, not credentials/URLs or raw values.
+                observed=", ".join("/".join(re.sub(r"[^가-힣a-zA-Z0-9 +_()-]", "", v) for v in pair)
+                                  for pair in sorted(categories)[:24])
+                raise DataError("CMA 합계 행 미확인. 공개 구분값: "+observed)
+            return result
     raise DataError("페이지 제한 초과")
+
+
+def fetch_chunk(spec,key,start,end,request=request_page):
+    """Split only a failed transient range, keeping an all-or-nothing result."""
+    try:
+        return fetch_range(spec,key,start,end,request=request)
+    except DataError as exc:
+        transient=str(exc)=="API 네트워크 오류" or str(exc).startswith(("HTTP 429","HTTP 500","HTTP 502","HTTP 503","HTTP 504"))
+        if not transient or (end-start).days<=30:
+            raise
+        midpoint=start+timedelta(days=(end-start).days//2)
+        return {**fetch_chunk(spec,key,start,midpoint,request=request),
+                **fetch_chunk(spec,key,midpoint,end,request=request)}
 
 
 def three_years(today):
@@ -138,8 +168,8 @@ def refresh(data,key,now=None,full=False,request=request_page):
         try:
             cur=start
             while cur<today:
-                end=min(cur+timedelta(days=180),today)
-                part=fetch_range(spec,key,cur,end,request=request)
+                end=min(cur+timedelta(days=45 if spec.get("local_aggregate") else 120),today)
+                part=fetch_chunk(spec,key,cur,end,request=request)
                 if not part and (end-cur).days>=30:
                     raise DataError("장기간 응답 없음; 이력 누락 방지")
                 fresh.update(part)
