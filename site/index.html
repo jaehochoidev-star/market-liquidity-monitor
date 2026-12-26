@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="국내 증시 유동성과 레버리지 모니터">
+<title>Market Liquidity · 증시 유동성</title><link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body><main class="shell">
+<header><div class="brand"><span class="mark" aria-hidden="true">L.</span> MARKET LIQUIDITY</div><div id="update" class="quiet">갱신 상태 확인 중…</div></header>
+<section class="hero"><span class="eyebrow">DOMESTIC MARKET · CAPITAL &amp; RISK</span><h1>시장의 자금 흐름을<br>한눈에.</h1><p>투자자예탁금, 신용거래융자, CMA와 주가지수의 변화. 실제 매매 신호가 아닌 시장 환경을 점검하는 지표입니다.</p></section>
+<div class="notice" id="notice" role="status">데이터를 읽는 중입니다.</div>
+<section aria-labelledby="snapshot-title"><div class="section-heading"><h2 id="snapshot-title">시장 스냅샷</h2><span>5일·20일 = 관측값 기준</span></div><div id="cards" class="cards"></div></section>
+<section class="panel" aria-labelledby="range-title"><div class="section-heading"><h2 id="range-title">시계열 비교</h2><div id="ranges" class="ranges" role="group" aria-label="조회 기간"><button data-days="30">1개월</button><button data-days="90">3개월</button><button data-days="365" aria-pressed="true">1년</button><button data-days="0">전체</button></div></div><p class="muted" id="period"></p><div id="amountChart" class="chart"></div><div id="indexChart" class="chart"></div></section>
+<section class="panel"><div class="section-heading"><h2>레버리지 부담</h2><span>신용융자 / 예탁금</span></div><div id="riskStats" class="risk-stats"></div><div id="riskChart" class="chart"></div><p class="muted">동일 기준일의 신용융자 잔고를 예탁금으로 나눈 비율입니다. 비율이 높아도 상승·하락을 단정할 수 없습니다. 예탁금과 CMA는 합산하지 않습니다.</p></section>
+<section class="panel"><div class="section-heading"><h2>데이터 갱신 상태</h2><span>실제 기준일 우선</span></div><div class="table-wrap"><table><thead><tr><th>지표</th><th>기준일</th><th>관측 수</th><th>상태</th><th>마지막 성공</th></tr></thead><tbody id="status"></tbody></table></div></section>
+<footer>공식 출처: <a href="https://www.data.go.kr/data/15094809/openapi.do">금융위원회 · 금융투자협회 종합통계</a> · <a href="https://www.data.go.kr/data/15094807/openapi.do">금융위원회 · KRX 지수시세</a> · <a href="https://freesis.kofia.or.kr/stat/main.do">FreeSIS</a><br>일별 자료는 기준일 익영업일 오후 1시 이후 제공되며 지표에 따라 더 늦을 수 있습니다. 누락값은 추정하지 않습니다. 투자 참고용.</footer>
+</main></body></html>

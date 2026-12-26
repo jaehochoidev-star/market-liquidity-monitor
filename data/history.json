@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "updated_at": null,
+  "series": {
+    "deposit": {
+      "label": "투자자예탁금",
+      "unit": "KRW",
+      "source": "KOFIA",
+      "observations": {},
+      "status": "unconfigured",
+      "last_success": null,
+      "last_attempt": null,
+      "detail": "인증키 및 실데이터 확인 대기"
+    },
+    "credit": {
+      "label": "신용거래융자 잔고",
+      "unit": "KRW",
+      "source": "KOFIA",
+      "observations": {},
+      "status": "unconfigured",
+      "last_success": null,
+      "last_attempt": null,
+      "detail": "인증키 및 실데이터 확인 대기"
+    },
+    "cma": {
+      "label": "CMA 계좌잔액",
+      "unit": "KRW",
+      "source": "KOFIA",
+      "observations": {},
+      "status": "unconfigured",
+      "last_success": null,
+      "last_attempt": null,
+      "detail": "인증키 및 실데이터 확인 대기"
+    },
+    "kospi": {
+      "label": "코스피",
+      "unit": "index",
+      "source": "FSC/KRX",
+      "observations": {},
+      "status": "unconfigured",
+      "last_success": null,
+      "last_attempt": null,
+      "detail": "인증키 및 실데이터 확인 대기"
+    },
+    "kosdaq": {
+      "label": "코스닥",
+      "unit": "index",
+      "source": "FSC/KRX",
+      "observations": {},
+      "status": "unconfigured",
+      "last_success": null,
+      "last_attempt": null,
+      "detail": "인증키 및 실데이터 확인 대기"
+    }
+  }
+}
